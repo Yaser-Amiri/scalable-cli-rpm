@@ -1,0 +1,36 @@
+name: Update Scalable CLI RPM
+
+on:
+  schedule:
+    - cron: '0 19 * * 4'
+      timezone: Europe/Berlin
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scalable-cli-obs-update
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6.0.3
+        with:
+          persist-credentials: false
+      - uses: DeLaGuardo/setup-clojure@13.6.1
+        with:
+          bb: latest
+      - name: Refresh package index
+        run: sudo apt-get update
+      - name: Install Minisign
+        run: sudo apt-get install -y minisign
+      - name: Install osc
+        run: pipx install osc
+      - name: Submit new release to OBS
+        env:
+          OBS_USERNAME: ${{ secrets.OBS_USERNAME }}
+          OBS_PASSWORD: ${{ secrets.OBS_PASSWORD }}
+        run: bb publish

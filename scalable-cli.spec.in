@@ -1,0 +1,62 @@
+# Keep the upstream executable byte-for-byte identical.
+%global debug_package %{nil}
+%global __strip /bin/true
+%global upstream_sha256 @SHA256@
+%define upstream_dir sc-v%{version}-linux-x86_64-gnu
+
+Name:           scalable-cli
+Version:        @VERSION@
+Release:        0
+Summary:        Unofficial RPM for the Scalable Capital CLI
+# The upstream CLI is Apache-2.0. Use a reviewed expression for the whole payload.
+License:        @LICENSE_EXPRESSION@
+URL:            https://github.com/ScalableCapital/scalable-cli
+Source0:        %{url}/releases/download/v%{version}/%{upstream_dir}.tar.gz
+Source1:        https://raw.githubusercontent.com/ScalableCapital/scalable-cli/v%{version}/LICENSE
+%if @HAS_NOTICE@
+Source2:        https://raw.githubusercontent.com/ScalableCapital/scalable-cli/v%{version}/NOTICE
+%endif
+# License of the statically bundled D-Bus library, redistributed under AFL-2.1.
+Source3:        COPYING-dbus
+ExclusiveArch:  x86_64
+BuildRequires:  coreutils
+BuildRequires:  diffutils
+BuildRequires:  gzip
+BuildRequires:  tar
+
+%description
+Scalable CLI provides command-line access to Scalable Capital.
+This unofficial RPM repackages the upstream Linux executable. It is not
+maintained or endorsed by Scalable Capital. Report RPM packaging issues to
+the package maintainer.
+
+%prep
+printf '%s  %s\n' '%{upstream_sha256}' '%{SOURCE0}' | sha256sum --strict -c -
+%setup -q -n %{upstream_dir}
+install -m0644 '%{SOURCE1}' LICENSE
+install -m0644 '%{SOURCE3}' COPYING-dbus
+%if @HAS_NOTICE@
+install -m0644 '%{SOURCE2}' NOTICE
+%endif
+
+%build
+
+%install
+install -Dm0755 sc '%{buildroot}%{_bindir}/sc'
+
+%check
+cmp sc '%{buildroot}%{_bindir}/sc'
+
+%files
+%license LICENSE
+%if @HAS_NOTICE@
+%license NOTICE
+%endif
+%license THIRD_PARTY_NOTICES.md
+%license DEPENDENCY_LICENSES.csv
+%license third_party_licenses/
+%license COPYING-dbus
+%{_bindir}/sc
+
+%changelog
+@CHANGELOG@
